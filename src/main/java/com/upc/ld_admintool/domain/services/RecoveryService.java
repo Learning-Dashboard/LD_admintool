@@ -3,6 +3,7 @@ package com.upc.ld_admintool.domain.services;
 import com.upc.ld_admintool.domain.utils.DataSource;
 import com.upc.ld_admintool.rest.DTO.ProjectDTO;
 import com.upc.ld_admintool.rest.DTO.ProjectIdentityDTO;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -21,6 +22,9 @@ public class RecoveryService {
     @Value("${ld.connect.url}")
     private String ldConnectUrl;
 
+    @Value("${ld.api.key}")
+    private String ldApiKey;
+
     private final LDService ldService;
     private final RestTemplate restTemplate;
 
@@ -30,6 +34,11 @@ public class RecoveryService {
         factory.setConnectTimeout(5_000);
         factory.setReadTimeout(15_000);
         this.restTemplate = new RestTemplate(factory);
+    }
+
+    @PostConstruct
+    void configureApiKeyInterceptor() {
+        restTemplate.getInterceptors().add(new LdApiKeyInterceptor(ldApiKey.trim()));
     }
 
     @SuppressWarnings("unchecked")

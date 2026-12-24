@@ -1,5 +1,6 @@
 package com.upc.ld_admintool.domain.services;
 
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
@@ -12,7 +13,15 @@ public class LDEvalService {
     @Value("${ld.eval.url}") //http://learning-dashboard:5000/api
     private String ldEvalUrl;
 
+    @Value("${ld.api.key}")
+    private String ldApiKey;
+
     private final RestTemplate restTemplate = new RestTemplate();
+
+    @PostConstruct
+    void configureApiKeyInterceptor() {
+        restTemplate.getInterceptors().add(new LdApiKeyInterceptor(ldApiKey.trim()));
+    }
 
     // -------------------------------
     // Trigger refresh del LDEval

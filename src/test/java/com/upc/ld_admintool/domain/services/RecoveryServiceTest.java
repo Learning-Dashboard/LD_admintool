@@ -12,8 +12,10 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.HashMap;
@@ -28,6 +30,9 @@ import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 /**
  * The recovery requests carry no credentials: LD Connect resolves them from the
@@ -86,6 +91,26 @@ class RecoveryServiceTest {
         ArgumentCaptor<HttpEntity<Map<String, Object>>> request = ArgumentCaptor.forClass(HttpEntity.class);
         verify(restTemplate).postForEntity(eq(LD_CONNECT_URL + path), request.capture(), eq(Map.class));
         return request.getValue().getBody();
+    }
+
+    @Test
+    @DisplayName("the calls to LD Connect send the API key")
+    void sendsApiKey() {
+        RestTemplate realRestTemplate = new RestTemplate();
+        ReflectionTestUtils.setField(recoveryService, "restTemplate", realRestTemplate);
+        ReflectionTestUtils.setField(recoveryService, "ldApiKey", "test-ld-api-key");
+        recoveryService.configureApiKeyInterceptor();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(realRestTemplate).build();
+        server.expect(requestTo(LD_CONNECT_URL + "/admin/recovery/github"))
+                .andExpect(header(LDService.LD_API_KEY_HEADER, "test-ld-api-key"))
+                .andRespond(withSuccess("{\"job_id\":\"job-1\"}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(LD_CONNECT_URL + "/admin/recovery/status/job-1"))
+                .andExpect(header(LDService.LD_API_KEY_HEADER, "test-ld-api-key"))
+                .andRespond(withSuccess("{\"status\":\"done\"}", MediaType.APPLICATION_JSON));
+
+        assertEquals("job-1", recoveryService.runGithubRecovery(1L).get("job_id"));
+        assertEquals("done", recoveryService.getRecoveryStatus("job-1").get("status"));
+        server.verify();
     }
 
     @Test
