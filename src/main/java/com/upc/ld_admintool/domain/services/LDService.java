@@ -4,16 +4,13 @@ import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
-import org.springframework.http.client.ClientHttpRequestExecution;
 import org.springframework.http.client.ClientHttpRequestInterceptor;
-import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.client.HttpClientErrorException;
 import com.upc.ld_admintool.rest.DTO.*;
 import com.upc.ld_admintool.domain.utils.DataSource;
 
-import java.io.IOException;
 import java.util.*;
 import java.util.stream.Collectors;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -422,22 +419,6 @@ public class LDService {
         } catch (HttpClientErrorException e) {
             System.err.println("Error fetching strategic indicators: " + e.getMessage());
             throw e;
-        }
-    }
-
-    private static class LdApiKeyInterceptor implements ClientHttpRequestInterceptor {
-        private final String apiKey;
-
-        private LdApiKeyInterceptor(String apiKey) {
-            this.apiKey = apiKey;
-        }
-
-        @Override
-        public ClientHttpResponse intercept(HttpRequest request,
-                                            byte[] body,
-                                            ClientHttpRequestExecution execution) throws IOException {
-            request.getHeaders().set(LD_API_KEY_HEADER, apiKey);
-            return execution.execute(request, body);
         }
     }
 

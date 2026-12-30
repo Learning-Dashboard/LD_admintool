@@ -9,12 +9,16 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.*;
 import org.springframework.test.util.ReflectionTestUtils;
+import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestTemplate;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 /**
  * Tests unitarios para LDEvalService
@@ -36,6 +40,22 @@ class LDEvalServiceTest {
     void setUp() {
         ReflectionTestUtils.setField(ldEvalService, "ldEvalUrl", LD_EVAL_URL);
         ReflectionTestUtils.setField(ldEvalService, "restTemplate", restTemplate);
+    }
+
+    @Test
+    @DisplayName("triggerRefresh debe enviar X-LD-API-Key")
+    void testTriggerRefresh_SendsApiKey() {
+        RestTemplate realRestTemplate = new RestTemplate();
+        ReflectionTestUtils.setField(ldEvalService, "restTemplate", realRestTemplate);
+        ReflectionTestUtils.setField(ldEvalService, "ldApiKey", "test-ld-api-key");
+        ldEvalService.configureApiKeyInterceptor();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(realRestTemplate).build();
+        server.expect(requestTo(LD_EVAL_URL + "/api/refresh"))
+                .andExpect(header(LDService.LD_API_KEY_HEADER, "test-ld-api-key"))
+                .andRespond(withSuccess());
+
+        assertTrue(ldEvalService.triggerRefresh());
+        server.verify();
     }
 
     @Test
